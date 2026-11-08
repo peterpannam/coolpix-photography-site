@@ -7,6 +7,20 @@ The standalone Sanity Studio is in `studio/`. Start it with `npm run dev` from t
 or a query, run `npm run typegen` there, and `npx sanity schemas deploy` for schema changes. The map shows sample
 places until the first place is published, and the site needs rebuilding to pick up new content.
 
+### Importing places from Google Photos
+
+Make one Google Photos album per place, named as it should appear on the map, and export the albums with
+[Google Takeout](https://takeout.google.com). Unzip every part into one folder, then from `studio/`:
+
+```sh
+npm run import:takeout -- "C:\path\to\takeout"          # dry run: reports what it would create
+npm run import:takeout -- "C:\path\to\takeout" --write  # creates the drafts
+```
+
+Each album becomes a draft place, with its location taken from the photos' GPS. Photos are resized to 4000 px
+(`--max-size=` to change) and their metadata, including GPS, is removed. Places that already exist are skipped, so
+it's safe to rerun. Check the places marked `!`, add alt text to each photo, then publish.
+
 ## The map
 
 The home page is a D3 + SVG map of the trip (`src/components/MapGallery.astro`, logic in `src/lib/map/`).
