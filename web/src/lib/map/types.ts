@@ -42,8 +42,9 @@ export interface PlaceInput {
   /** Optional links; only rendered when present */
   storyHref?: string;
   printHref?: string;
-  /** Real images once they exist; placeholders are drawn until then */
-  images?: { src: string; alt: string }[];
+  /** Real images once they exist; placeholders are drawn until then. `src` is the original (a Sanity CDN URL is
+   *  resized per use); width and height reserve the space before it loads. */
+  images?: { src: string; alt: string; width?: number; height?: number }[];
 }
 
 /** A place after it has been located on the journey at build time. */

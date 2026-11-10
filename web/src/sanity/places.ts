@@ -11,7 +11,12 @@ const PLACES_QUERY = defineQuery(`*[_type == "place" && defined(name) && defined
   story,
   storyHref,
   printHref,
-  "images": images[defined(asset)]{ "src": asset->url + "?w=1600&auto=format", alt }
+  "images": images[defined(asset)]{
+    "src": asset->url,
+    alt,
+    "width": asset->metadata.dimensions.width,
+    "height": asset->metadata.dimensions.height
+  }
 }`);
 
 /** Published places, in the shape the map takes */
@@ -26,6 +31,11 @@ export async function getPlaces(): Promise<PlaceInput[]> {
     story: p.story ?? undefined,
     storyHref: p.storyHref ?? undefined,
     printHref: p.printHref ?? undefined,
-    images: p.images?.map((image) => ({ src: image.src!, alt: image.alt ?? '' })),
+    images: p.images?.map((image) => ({
+      src: image.src!,
+      alt: image.alt ?? '',
+      width: image.width ?? undefined,
+      height: image.height ?? undefined,
+    })),
   }));
 }

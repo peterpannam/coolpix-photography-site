@@ -64,8 +64,19 @@ const placesJson = JSON.stringify(places).replace(/</g, '\\u003c');
         <button class="icon-btn" data-ref="panel-close" type="button" aria-label="Close"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg></button>
       </div>
       <div class="panel-body">
-        <div class="strip" data-ref="panel-strip"></div>
         <h2 id="wk-panel-title" data-ref="panel-title" tabindex="-1"></h2>
+        <div class="gallery" data-ref="gallery" role="group" aria-roledescription="carousel" aria-label="Photographs">
+          <div class="frame">
+            <div class="track" data-ref="photo-track"></div>
+            <button class="nav nav-prev" data-ref="photo-prev" type="button" aria-label="Previous photograph"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2L4 7l5 5"></path></svg></button>
+            <button class="nav nav-next" data-ref="photo-next" type="button" aria-label="Next photograph"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2l5 5-5 5"></path></svg></button>
+          </div>
+          <div class="gallery-bar">
+            <span class="tp-label" data-ref="photo-count"></span>
+            <span class="tp-label enlarge-hint" aria-hidden="true">Click to enlarge</span>
+          </div>
+          <div class="thumbs" data-ref="photo-thumbs"></div>
+        </div>
         <dl class="meta" data-ref="panel-meta"></dl>
         <p class="story" data-ref="panel-story"></p>
         <div class="links" data-ref="panel-links"></div>
@@ -75,6 +86,20 @@ const placesJson = JSON.stringify(places).replace(/</g, '\\u003c');
         <button class="step" data-ref="panel-next" type="button"><span class="tp-label">Next</span><span class="step-name"></span></button>
       </div>
     </aside>
+
+    <dialog class="viewer" data-ref="viewer" aria-labelledby="wk-viewer-title">
+      <div class="viewer-head">
+        <p class="viewer-title" id="wk-viewer-title" data-ref="viewer-title"></p>
+        <span class="tp-label" data-ref="viewer-count"></span>
+        <button class="icon-btn" data-ref="viewer-close" type="button" aria-label="Close"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"></path></svg></button>
+      </div>
+      <div class="viewer-body">
+        <div class="viewer-track" data-ref="viewer-track"></div>
+        <button class="nav nav-prev" data-ref="viewer-prev" type="button" aria-label="Previous photograph"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2L4 7l5 5"></path></svg></button>
+        <button class="nav nav-next" data-ref="viewer-next" type="button" aria-label="Next photograph"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2l5 5-5 5"></path></svg></button>
+      </div>
+      <p class="viewer-caption" data-ref="viewer-caption"></p>
+    </dialog>
   </div>
 
   <footer class="legend">
@@ -147,7 +172,6 @@ const placesJson = JSON.stringify(places).replace(/</g, '\\u003c');
   .wk .place .ring { fill: none; stroke: var(--tp-ink); stroke-width: 1px; opacity: 0; transition: opacity .3s; }
   .wk .place.is-selected .ring, .wk .place.is-hover .ring { opacity: 1; }
   .wk .has-active .place:not(.in-region) .dot { fill: var(--wk-rule); }
-  .wk .has-active .place:not(.in-region) { pointer-events: none; }
   .wk .place .label { font: 500 10px var(--tp-font-mono); letter-spacing: .08em; fill: var(--tp-ink); paint-order: stroke; stroke: var(--wk-land); stroke-width: 3px; stroke-linejoin: round; opacity: 0; transition: opacity .3s; pointer-events: none; }
   .wk .place.show-label .label { opacity: 1; pointer-events: auto; }
 
@@ -201,19 +225,59 @@ const placesJson = JSON.stringify(places).replace(/</g, '\\u003c');
   .wk .tooltip span { display: block; font: var(--tp-mono-md) var(--tp-font-mono); color: var(--tp-muted-dark); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
 
   /* Detail panel: slides over the map from the right (a bottom sheet on phones) */
-  .wk .panel { position: absolute; z-index: 5; top: 0; right: 0; bottom: 0; width: clamp(320px, 36vw, var(--tp-panel-width)); background: var(--tp-bg-panel); box-shadow: none; transform: translateX(101%); transition: transform var(--tp-dur-slow) var(--tp-ease), box-shadow var(--tp-dur-slow); display: flex; flex-direction: column; }
+  .wk .panel { position: absolute; z-index: 5; top: 0; right: 0; bottom: 0; width: clamp(360px, 50vw, 860px); background: var(--tp-bg-panel); box-shadow: none; transform: translateX(101%); transition: transform var(--tp-dur-slow) var(--tp-ease), box-shadow var(--tp-dur-slow); display: flex; flex-direction: column; }
   .wk .panel.is-open { transform: none; box-shadow: var(--tp-shadow-panel); }
   .wk .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--tp-line); }
   .wk .icon-btn { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 999px; background: rgba(0, 0, 0, .06); }
   .wk .icon-btn:hover { background: rgba(0, 0, 0, .12); }
   .wk .panel-body { overflow-y: auto; flex: 1; padding: 20px 20px 28px; display: flex; flex-direction: column; gap: 18px; }
   .wk .panel-body > * { flex-shrink: 0; }
-  .wk .strip { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
-  .wk .strip.is-multi { grid-auto-columns: 86%; }
-  .wk .shot { margin: 0; scroll-snap-align: start; }
-  .wk .shot canvas, .wk .shot img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: var(--tp-placeholder-fine); }
-  .wk .shot figcaption { margin-top: 6px; font: var(--tp-mono-sm) var(--tp-font-mono); letter-spacing: var(--tp-track-label-sm); text-transform: uppercase; color: var(--tp-muted); }
-  .wk .panel h2 { font: 400 var(--tp-text-3xl)/1.05 var(--tp-font-display); letter-spacing: -.5px; margin: 0; text-wrap: balance; }
+
+  /* Panel gallery: whole photographs on a mat, one at a time, with thumbnails */
+  .wk .gallery { display: flex; flex-direction: column; gap: 10px; }
+  .wk .frame { position: relative; aspect-ratio: 4 / 3; max-height: min(52vh, 560px); background: var(--tp-bg-warm); }
+  .wk .track, .wk .viewer-track { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .wk .track::-webkit-scrollbar, .wk .viewer-track::-webkit-scrollbar { display: none; }
+  .wk .slide { flex: 0 0 100%; height: 100%; min-width: 0; scroll-snap-align: start; display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .wk button.slide { cursor: zoom-in; }
+  .wk .slide img { min-width: 0; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; box-shadow: 0 1px 2px rgba(60, 40, 20, .12), 0 6px 18px rgba(60, 40, 20, .1); }
+  .wk .slide canvas { display: block; width: 100%; height: 100%; }
+  .wk .nav { position: absolute; top: 50%; translate: 0 -50%; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 999px; background: rgba(251, 248, 241, .85); color: var(--tp-ink); opacity: 0; transition: opacity var(--tp-dur-fast); }
+  .wk .nav svg, .wk .viewer .icon-btn svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .wk .nav-prev { left: 10px; }
+  .wk .nav-next { right: 10px; }
+  .wk .nav:disabled { visibility: hidden; }
+  .wk .gallery.is-multi .frame:hover .nav, .wk .gallery.is-multi .nav:focus-visible { opacity: 1; }
+  .wk .gallery:not(.is-multi) .nav { display: none; }
+  .wk .gallery-bar { display: flex; justify-content: space-between; gap: 12px; }
+  .wk .gallery:not(.is-real) .enlarge-hint { display: none; }
+  @media (hover: none) { .wk .enlarge-hint { display: none; } }
+  .wk .thumbs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+  .wk .thumbs[hidden] { display: none; }
+  .wk .thumb { flex: none; width: 64px; height: 48px; padding: 0; opacity: .5; outline: 1px solid transparent; outline-offset: 1px; transition: opacity var(--tp-dur-fast); }
+  .wk .thumb:hover { opacity: .85; }
+  .wk .thumb[aria-current="true"] { opacity: 1; outline-color: var(--tp-ink); }
+  .wk .thumb img, .wk .thumb canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+  /* Full-screen viewer */
+  .wk .viewer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--tp-bg-dark); color: var(--tp-bg-panel); }
+  .wk .viewer[open] { display: grid; grid-template-rows: auto 1fr auto; }
+  .wk .viewer::backdrop { background: var(--tp-bg-dark); }
+  .wk .viewer-head { display: flex; align-items: center; gap: 20px; padding: 14px 24px; }
+  .wk .viewer-title { margin: 0; flex: 1; min-width: 0; font: var(--tp-text-xl) var(--tp-font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wk .viewer .tp-label { color: var(--tp-muted-dark); }
+  .wk .viewer .icon-btn { background: rgba(255, 255, 255, .1); color: inherit; }
+  .wk .viewer .icon-btn:hover { background: rgba(255, 255, 255, .2); }
+  .wk .viewer-body { position: relative; min-height: 0; }
+  .wk .viewer-slide { flex: 0 0 100%; height: 100%; min-width: 0; scroll-snap-align: start; display: flex; align-items: center; justify-content: center; padding: 0 72px; }
+  .wk .viewer-slide img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+  .wk .viewer .nav { opacity: 1; background: rgba(255, 255, 255, .1); color: var(--tp-bg-panel); width: 44px; height: 44px; }
+  .wk .viewer .nav:hover { background: rgba(255, 255, 255, .2); }
+  .wk .viewer .nav-prev { left: 16px; }
+  .wk .viewer .nav-next { right: 16px; }
+  .wk .viewer:not(.is-multi) .nav { display: none; }
+  .wk .viewer-caption { margin: 0 auto; padding: 14px 24px 22px; max-width: 48em; min-height: 1.6em; text-align: center; font: italic var(--tp-text-md)/1.6 var(--tp-font-display); color: var(--tp-muted-dark); }
+  .wk .panel h2 { font: 400 var(--tp-text-3xl)/1.05 var(--tp-font-display); letter-spacing: -.5px; margin: 0 0 -4px; text-wrap: balance; }
   .wk .panel h2:focus { outline: none; }
   .wk .meta { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; font: 12px var(--tp-font-mono); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
   .wk .meta dt { color: var(--tp-muted); text-transform: uppercase; letter-spacing: var(--tp-track-label-sm); font-size: var(--tp-mono-sm); padding-top: 2px; }
@@ -246,9 +310,13 @@ const placesJson = JSON.stringify(places).replace(/</g, '\\u003c');
     .wk .top-right .hint, .wk .top-right .sample-tag { display: none; }
     .wk .panel { top: auto; left: 0; width: auto; height: 62%; transform: translateY(101%); }
     .wk .panel h2 { font-size: var(--tp-text-2xl); }
+    .wk .frame { max-height: 34vh; }
+    .wk .viewer-slide { padding: 0; }
+    .wk .viewer .nav { display: none; }
     .wk .bottom-right { bottom: 12px; right: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .wk .panel { transition: none; }
+    .wk .track, .wk .viewer-track { scroll-behavior: auto; }
   }
 </style>

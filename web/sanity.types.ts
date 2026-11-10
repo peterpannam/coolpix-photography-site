@@ -181,7 +181,7 @@ export type AllSanitySchemaTypes =
 
 // Source: ../web/src/sanity/places.ts
 // Variable: PLACES_QUERY
-// Query: *[_type == "place" && defined(name) && defined(location)] | order(name asc) {  name,  "lon": location.lng,  "lat": location.lat,  "photos": count(images[defined(asset)]),  print,  story,  storyHref,  printHref,  "images": images[defined(asset)]{ "src": asset->url + "?w=1600&auto=format", alt }}
+// Query: *[_type == "place" && defined(name) && defined(location)] | order(name asc) {  name,  "lon": location.lng,  "lat": location.lat,  "photos": count(images[defined(asset)]),  print,  story,  storyHref,  printHref,  "images": images[defined(asset)]{    "src": asset->url,    alt,    "width": asset->metadata.dimensions.width,    "height": asset->metadata.dimensions.height  }}
 export type PLACES_QUERY_RESULT = Array<{
   name: string;
   lon: number | null;
@@ -194,13 +194,15 @@ export type PLACES_QUERY_RESULT = Array<{
   images: Array<{
     src: string | null;
     alt: string | null;
+    width: number | null;
+    height: number | null;
   }> | null;
 }>;
 
 // Query TypeMap
 declare global {
   interface SanityQueries {
-    '*[_type == "place" && defined(name) && defined(location)] | order(name asc) {\n  name,\n  "lon": location.lng,\n  "lat": location.lat,\n  "photos": count(images[defined(asset)]),\n  print,\n  story,\n  storyHref,\n  printHref,\n  "images": images[defined(asset)]{ "src": asset->url + "?w=1600&auto=format", alt }\n}': PLACES_QUERY_RESULT;
+    '*[_type == "place" && defined(name) && defined(location)] | order(name asc) {\n  name,\n  "lon": location.lng,\n  "lat": location.lat,\n  "photos": count(images[defined(asset)]),\n  print,\n  story,\n  storyHref,\n  printHref,\n  "images": images[defined(asset)]{\n    "src": asset->url,\n    alt,\n    "width": asset->metadata.dimensions.width,\n    "height": asset->metadata.dimensions.height\n  }\n}': PLACES_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

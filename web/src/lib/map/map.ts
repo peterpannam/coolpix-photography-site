@@ -3,14 +3,15 @@
  *
  * Interaction model
  *  - Whole country (zoom < REGION_K): states and the route; click a state to zoom into it.
- *  - Zoomed into a state (zoom < PLACE_K): a callout per region of the state in the middle of the view.
+ *  - Zoomed into a state (zoom < PLACE_K): a callout per region of the state in the middle of the view; clicking the
+ *    land, the route or a callout chooses that region. Pins stay clickable everywhere: one in another region switches to it.
  *  - A region chosen, or zoomed further in: places get inline labels, or callout stacks where they crowd.
  *  - A place chosen: the panel opens with its photographs, and previous/next walk the whole journey in order.
  *  - "All locations" is a searchable list of every place; the SVG itself is hidden from screen readers.
  *
  * Markup and styles: src/components/MapGallery.astro. Elements are found by data-ref inside the root element.
  */
-import { select } from 'd3-selection';
+import { pointer, select } from 'd3-selection';
 import 'd3-transition';
 import { zoom as d3zoom, zoomIdentity, type ZoomTransform } from 'd3-zoom';
 import { geoConicEqualArea, geoContains, geoDistance, geoPath, type GeoProjection, type GeoPath } from 'd3-geo';
@@ -421,8 +422,31 @@ export function initMap(root: HTMLElement, { topo, journey, places, startName = 
         return;
       }
       const state = closestTo(ev, '.state');
-      if (state) zoomToState(state.dataset.state!);
+      if (!state) return;
+      // Zoomed into a state (or a region already chosen): a click on the land chooses the region there
+      const region = transform.k >= REGION_K || activeRegion ? regionAt(ev, state.dataset.state!) : null;
+      if (!region) zoomToState(state.dataset.state!);
+      else if (region !== activeRegion) {
+        lastTrigger = null;
+        selectRegion(region);
+      }
     });
+
+  /** The region of the clicked state whose route passes closest to the pointer (the topology has region
+   *  borders as lines only, so this stands in for a point-in-region test) */
+  function regionAt(ev: MouseEvent, stateId: string): Region | null {
+    const [x, y] = transform.invert(pointer(ev, svg.node()));
+    let best: Region | null = null;
+    let bd = Infinity;
+    for (const r of REGIONS) {
+      if (r.state !== stateId) continue;
+      for (const q of r.pts) {
+        const d = (q[0] - x) ** 2 + (q[1] - y) ** 2;
+        if (d < bd) [bd, best] = [d, r];
+      }
+    }
+    return best;
+  }
 
   /* ---------- selection ---------- */
   function setActiveRegion(region: Region | null) {

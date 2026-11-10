@@ -2,7 +2,12 @@
 import type { Tone } from './constants';
 import { fmtCoords, fmtKm, pad2, plural } from './format';
 import { hash, paintPlaceholder } from './placeholder';
+import { createTrack, photoImg, sized } from './photos';
 import type { PlacedPlace, RegionInfo } from './types';
+import { createViewer } from './viewer';
+
+/** How wide the panel's photos are drawn, so the browser can pick a size (matches the CSS) */
+const PANEL_SIZES = '(max-width: 720px) 100vw, min(50vw, 860px)';
 
 export interface PanelContext {
   region: RegionInfo;
@@ -28,9 +33,104 @@ export function createPanel(el: HTMLElement, onStep: (dir: -1 | 1) => void, onCl
   const story = q<HTMLElement>('panel-story');
   const meta = q<HTMLElement>('panel-meta');
   const links = q<HTMLElement>('panel-links');
-  const strip = q<HTMLElement>('panel-strip');
+  const gallery = q<HTMLElement>('gallery');
+  const trackEl = q<HTMLElement>('photo-track');
+  const thumbs = q<HTMLElement>('photo-thumbs');
+  const counter = q<HTMLElement>('photo-count');
+  const photoPrev = q<HTMLButtonElement>('photo-prev');
+  const photoNext = q<HTMLButtonElement>('photo-next');
+  const viewer = createViewer(el.closest('.wk')!.querySelector<HTMLDialogElement>('[data-ref="viewer"]')!);
   const prevBtn = q<HTMLButtonElement>('panel-prev');
   const nextBtn = q<HTMLButtonElement>('panel-next');
+
+  let shown = 0;
+  const track = createTrack(trackEl, (i) => {
+    counter.textContent = `${pad2(i + 1)} / ${pad2(shown)}`;
+    photoPrev.disabled = i === 0;
+    photoNext.disabled = i === shown - 1;
+    // Only the showing photo is in the tab order, so tabbing in doesn't jump back to the first
+    const refocus = trackEl.contains(document.activeElement);
+    [...trackEl.children].forEach((s, j) => s instanceof HTMLButtonElement && (s.tabIndex = j === i ? 0 : -1));
+    if (refocus) (trackEl.children[i] as HTMLElement | undefined)?.focus({ preventScroll: true });
+    const thumb = thumbs.children[i] as HTMLElement | undefined;
+    for (const t of thumbs.children) t.removeAttribute('aria-current');
+    if (thumb) {
+      thumb.setAttribute('aria-current', 'true');
+      // keep the current thumbnail in view without scrolling the panel itself
+      const left = thumb.offsetLeft - (thumbs.clientWidth - thumb.offsetWidth) / 2;
+      thumbs.scrollTo({ left, behavior: 'smooth' });
+    }
+  });
+  photoPrev.addEventListener('click', () => track.go(track.index - 1));
+  photoNext.addEventListener('click', () => track.go(track.index + 1));
+  // Arrow keys inside the gallery change photo; elsewhere in the panel they step to the next place
+  gallery.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.stopPropagation();
+    e.preventDefault();
+    track.go(track.index + (e.key === 'ArrowLeft' ? -1 : 1));
+  });
+
+  /** The photographs (or placeholders) as slides, with a thumbnail for each */
+  function renderGallery(p: PlacedPlace, tone: Tone) {
+    const photos = p.images ?? [];
+    shown = photos.length || p.photos;
+    gallery.hidden = shown === 0;
+    gallery.classList.toggle('is-multi', shown > 1);
+    gallery.classList.toggle('is-real', photos.length > 0);
+    const canvases: [HTMLCanvasElement, number][] = [];
+    const placeholder = (i: number, label: boolean) => {
+      const c = document.createElement('canvas');
+      if (label) {
+        c.setAttribute('role', 'img');
+        c.setAttribute('aria-label', `Placeholder for photograph ${i + 1} of ${shown}`);
+      }
+      canvases.push([c, i]);
+      return c;
+    };
+
+    const slides: HTMLElement[] = [];
+    const thumbButtons: HTMLElement[] = [];
+    for (let i = 0; i < shown; i++) {
+      const photo = photos[i];
+      let slide: HTMLElement;
+      if (photo) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.title = 'View full screen';
+        b.append(photoImg(photo, [800, 1200, 1600, 2000], PANEL_SIZES, i === 0));
+        b.addEventListener('click', () => viewer.open(p.name, photos, i, (at) => track.go(at, false)));
+        slide = b;
+      } else {
+        slide = document.createElement('div');
+        slide.append(placeholder(i, true));
+      }
+      slide.classList.add('slide');
+      slides.push(slide);
+
+      if (shown > 1) {
+        const t = document.createElement('button');
+        t.type = 'button';
+        t.className = 'thumb';
+        t.setAttribute('aria-label', `Photograph ${i + 1} of ${shown}`);
+        if (photo) {
+          const img = document.createElement('img');
+          img.src = sized(photo.src, 240);
+          img.alt = '';
+          img.loading = 'lazy';
+          t.append(img);
+        } else t.append(placeholder(i, false));
+        t.addEventListener('click', () => track.go(i));
+        thumbButtons.push(t);
+      }
+    }
+    trackEl.replaceChildren(...slides);
+    thumbs.replaceChildren(...thumbButtons);
+    thumbs.hidden = shown < 2;
+    trackEl.scrollLeft = 0;
+    track.go(0, false);
+    requestAnimationFrame(() => canvases.forEach(([c, i]) => paintPlaceholder(c, hash(p.id) + i * 977, tone)));
+  }
 
   q<HTMLButtonElement>('panel-close').addEventListener('click', onClose);
   prevBtn.addEventListener('click', () => onStep(-1));
@@ -69,35 +169,7 @@ export function createPanel(el: HTMLElement, onStep: (dir: -1 | 1) => void, onCl
     if (p.print && p.printHref) link('View prints →', p.printHref);
     links.hidden = !links.childElementCount;
 
-    strip.replaceChildren();
-    const count = p.images?.length || p.photos;
-    strip.classList.toggle('is-multi', count > 1);
-    const canvases: HTMLCanvasElement[] = [];
-    for (let i = 0; i < count; i++) {
-      const fig = document.createElement('figure');
-      fig.className = 'shot';
-      const cap = document.createElement('figcaption');
-      const image = p.images?.[i];
-      if (image) {
-        const img = document.createElement('img');
-        img.src = image.src;
-        img.alt = image.alt;
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        fig.append(img);
-        cap.textContent = `${pad2(i + 1)} / ${pad2(count)}`;
-      } else {
-        const c = document.createElement('canvas');
-        c.setAttribute('role', 'img');
-        c.setAttribute('aria-label', `Placeholder for photograph ${i + 1} of ${count}`);
-        canvases.push(c);
-        fig.append(c);
-        cap.textContent = `Placeholder · ${pad2(i + 1)} / ${pad2(count)}`;
-      }
-      fig.append(cap);
-      strip.append(fig);
-    }
-    strip.scrollLeft = 0;
+    renderGallery(p, ctx.tone);
 
     prevBtn.disabled = !ctx.prev;
     nextBtn.disabled = !ctx.next;
@@ -106,7 +178,6 @@ export function createPanel(el: HTMLElement, onStep: (dir: -1 | 1) => void, onCl
 
     el.inert = false;
     el.classList.add('is-open');
-    requestAnimationFrame(() => canvases.forEach((c, i) => paintPlaceholder(c, hash(p.id) + i * 977, ctx.tone)));
     if (focus) title.focus({ preventScroll: true });
   }
 
